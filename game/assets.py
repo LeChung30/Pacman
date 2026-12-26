@@ -103,19 +103,36 @@ def load_map_tiles() -> tuple[pygame.Surface, ...]:
     return tiles
 
 
+def recolor_frightened(frame: pygame.Surface) -> pygame.Surface:
+    """Tạo bản nhấp nháy: thân xanh -> trắng, mặt hồng -> đỏ (asset gốc chỉ có bản xanh)."""
+    out = frame.copy()
+    for x in range(out.get_width()):
+        for y in range(out.get_height()):
+            r, g, b, a = out.get_at((x, y))
+            if a == 0:
+                continue
+            if b > 200 and r < 120:
+                out.set_at((x, y), (255, 255, 255, a))
+            elif r > 200:
+                out.set_at((x, y), (255, 0, 0, a))
+    return out
+
+
 @dataclass
 class GhostSprites:
     walk: tuple          # tuple[hàng][khung] 14x14, 2 khung mỗi hướng
-    eaten: tuple         # tuple[hàng][khung] 12x12 (mắt ma)
-    frightened: tuple    # (dải_1, dải_2) mỗi dải 2 khung 14x14
+    eaten: tuple         # tuple[hàng][khung] 12x12 (mắt ma), hàng theo Direction
+    frightened: tuple    # 2 khung 14x14, xanh
+    frightened_flash: tuple  # 2 khung 14x14, trắng
     aura: pygame.Surface
 
 
 def load_ghost_sprites(name: str) -> GhostSprites:
+    frightened = slice_strip(load_image("ghost/frightened_1"), (14, 14))
     return GhostSprites(
         walk=slice_rows(load_image(f"ghost/{name}/walk"), (14, 14)),
         eaten=slice_rows(load_image("ghost/eaten"), (12, 12)),
-        frightened=(slice_strip(load_image("ghost/frightened_1"), (14, 14)),
-                    slice_strip(load_image("ghost/frightened_2"), (14, 14))),
+        frightened=frightened,
+        frightened_flash=tuple(recolor_frightened(f) for f in frightened),
         aura=load_image(f"ghost/{name}/aura"),
     )

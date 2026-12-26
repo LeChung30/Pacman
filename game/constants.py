@@ -27,3 +27,29 @@ GHOSTS = {
     "inky": (5.0, 0.20),
     "clyde": (8.0, 0.30),
 }
+
+# ---- Luật chơi ----
+START_LIVES = 3
+FRIGHT_TIME = 6.0          # giây ma sợ sau khi ăn energizer
+FRIGHT_FLASH_TIME = 2.0    # giây cuối nhấp nháy báo sắp hết sợ
+FRIGHT_FLASH_STEP = 0.25
+GHOST_FRIGHT_SPEED = 4.5   # ma đang sợ chạy chậm
+GHOST_EATEN_SPEED = 14.0   # mắt ma chạy về nhà rất nhanh
+REVIVE_DELAY = 1.0         # giây ở trong nhà trước khi ma hồi sinh đi ra lại
+DEATH_DELAY = 2.5          # giây từ lúc Pacman chết tới khi hồi sinh/game over
+CLEAR_DELAY = 2.0          # giây dừng lại sau khi ăn hết chấm rồi mới qua màn
+GHOST_EAT_SCORE = 200      # ma thứ 1 = 200, thứ 2 = 400, 800, 1600 (tối đa)
+
+
+# ---- Menu / lưu trữ ----
+SAVE_VERSION = 1
+AUTOSAVE_INTERVAL = 1.0      # giây giữa 2 lần tự lưu ván đang chơi
+MAX_HIGHSCORES = 10
+YELLOW = (255, 221, 0)
+
+DIFFICULTIES = {
+    # ghost_speed: nhân tốc độ ma | random_bonus: cộng vào xác suất đi bừa | fright_time: số giây ma sợ
+    "easy":   {"ghost_speed": 0.85, "random_bonus": 0.15,  "fright_time": 8.0},
+    "normal": {"ghost_speed": 1.0,  "random_bonus": 0.0,   "fright_time": FRIGHT_TIME},
+    "hard":   {"ghost_speed": 1.0,  "random_bonus": -0.10, "fright_time": 4.0},
+}

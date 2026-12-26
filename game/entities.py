@@ -23,6 +23,47 @@ class Entity:
     def on_arrive(self) -> None:
         pass
 
+    # ---- lưu / nạp trạng thái (JSON) ----
+    @staticmethod
+    def _parse_direction(name) -> Direction | None:
+        if name is None:
+            return None
+        try:
+            return Direction[name]
+        except (KeyError, TypeError):
+            raise ValueError(f"hướng không hợp lệ: {name!r}") from None
+
+    def _parse_cell(self, raw) -> Cell:
+        try:
+            c, r = int(raw[0]), int(raw[1])
+        except (TypeError, ValueError, IndexError, KeyError):
+            raise ValueError(f"ô không hợp lệ: {raw!r}") from None
+        if not (0 <= c < self.grid.width and 0 <= r < self.grid.height):
+            raise ValueError(f"ô nằm ngoài map: {raw!r}")
+        return (c, r)
+
+    def to_dict(self) -> dict:
+        return {
+            "cell": list(self.cell),
+            "target": list(self.target) if self.target is not None else None,
+            "direction": self.direction.name if self.direction is not None else None,
+            "progress": self.progress,
+            "speed": self.speed,
+        }
+
+    def load_dict(self, d: dict) -> None:
+        cell = self._parse_cell(d["cell"])
+        target = self._parse_cell(d["target"]) if d.get("target") is not None else None
+        direction = self._parse_direction(d.get("direction"))
+        progress = float(d.get("progress", 0.0))
+        if target is not None and (direction is None or not self.grid.is_walkable(target)):
+            raise ValueError("đích di chuyển không hợp lệ")
+        if not 0.0 <= progress <= 1.0:
+            raise ValueError("progress phải nằm trong 0..1")
+        self.cell, self.target, self.direction = cell, target, direction
+        self.progress = progress if target is not None else 0.0
+        self.speed = float(d.get("speed", self.speed))
+        
     # ---- đặt vị trí ----
     def place(self, x: float, y: float, heading: Direction = Direction.LEFT) -> None:
         """Đặt theo toạ độ trong JSON. x = N.5 nghĩa là đang ở giữa ô N và N+1, hướng theo heading."""

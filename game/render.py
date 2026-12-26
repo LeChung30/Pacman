@@ -1,5 +1,6 @@
 """Chỉ ĐỌC state rồi vẽ. Không đổi logic game ở đây."""
 from __future__ import annotations
+from .direction import Direction
 
 import pygame
 
@@ -46,12 +47,17 @@ class Renderer:
         p = game.pacman
         if p.dead:
             self.dead_anim.update(dt)
-        elif p.is_moving:
+            return
+        self.dead_anim.reset()
+        if p.is_moving:
             self.walk.update(dt)
         else:
             self.walk.reset()
 
     def draw(self, screen: pygame.Surface, game) -> None:
+        if game.grid.level is not self.level:            # sang màn mới -> dựng lại ảnh map
+            self.level = game.grid.level
+            self.map_surface = self._build_map_surface()
         screen.fill(K.BLACK)
         screen.blit(self.map_surface, (0, K.TOP_MARGIN))
         self._draw_items(screen, game.grid)
@@ -65,7 +71,8 @@ class Renderer:
         width = screen.get_width()
         for i in (-1, 0, 1):                     # vẽ thêm 2 bên để thấy nhân vật chui qua đường hầm
             c = (center[0] + i * width, center[1])
-            screen.blit(aura, aura.get_rect(center=c))
+            if aura is not None:
+                screen.blit(aura, aura.get_rect(center=c))
             screen.blit(img, img.get_rect(center=c))
 
     def _draw_items(self, screen, grid) -> None:
@@ -89,17 +96,26 @@ class Renderer:
     def _draw_ghost(self, screen, ghost) -> None:
         spr = self.ghost_sprites[ghost.name]
         frame = int(self.clock / K.GHOST_FRAME_TIME) % 2
-        img = spr.walk[ghost.facing.index][frame]
-        self._blit_wrapped(screen, img, spr.aura, cell_center(*ghost.position))
+        aura = spr.aura
+        if ghost.state is GhostState.FRIGHTENED:
+            flash = ghost.fright_timer < K.FRIGHT_FLASH_TIME and int(self.clock / K.FRIGHT_FLASH_STEP) % 2 == 1
+            img = (spr.frightened_flash if flash else spr.frightened)[frame]
+        elif ghost.state in (GhostState.EATEN, GhostState.ENTERING):
+            img, aura = spr.eaten[ghost.facing.index][0], None
+        else:
+            img = spr.walk[ghost.facing.index][frame]
+        self._blit_wrapped(screen, img, aura, cell_center(*ghost.position))
 
     def _draw_hud(self, screen, game) -> None:
         screen.blit(self.font.render(f"SCORE {game.pacman.score}", False, K.WHITE), (8, 4))
-        msg = None
+        level_img = self.font.render(f"LV {game.level_index + 1}", False, K.WHITE)
+        screen.blit(level_img, level_img.get_rect(topright=(screen.get_width() - 8, 4)))
+
+        y = K.TOP_MARGIN + self.level.height * K.TILE
+        life_img = self.sprites.walk[Direction.LEFT.index][1]
+        for i in range(game.lives):                       # biểu tượng số mạng
+            screen.blit(life_img, (8 + i * 16, y + 2))
+
         if game.cleared:
-            msg = "CLEARED!"
-        elif game.pacman.dead and self.dead_anim.finished:
-            msg = "GAME OVER - PRESS R"
-        if msg:
-            img = self.font.render(msg, False, K.WHITE)
-            y = K.TOP_MARGIN + self.level.height * K.TILE + 3
-            screen.blit(img, img.get_rect(midtop=(screen.get_width() // 2, y)))
+            img = self.font.render("CLEARED!", False, K.WHITE)
+            screen.blit(img, img.get_rect(midtop=(screen.get_width() // 2 + 20, y + 3)))

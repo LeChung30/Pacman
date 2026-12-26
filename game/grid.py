@@ -48,6 +48,24 @@ class Grid:
         g._items = [list(r) for r in self._items]
         return g
 
+    # ---- lưu / nạp chấm đã ăn ----
+    def to_items(self) -> list[str]:
+        return ["".join(row) for row in self._items]
+
+    def load_items(self, rows) -> None:
+        if not isinstance(rows, list) or len(rows) != self.height:
+            raise ValueError("số hàng chấm không khớp map")
+        new = []
+        for r, row in enumerate(rows):
+            if not isinstance(row, str) or len(row) != self.width:
+                raise ValueError("độ rộng hàng chấm không khớp map")
+            for c, ch in enumerate(row):
+                if ch not in (".", "o", " ") or (ch != " " and not self.is_walkable((c, r))):
+                    raise ValueError(f"vật phẩm không hợp lệ ở ({c},{r})")
+            new.append(list(row))
+        self._items = new
+        self.dots_left = sum(row.count(".") + row.count("o") for row in new)
+
     # ---- truy vấn ----
     def mask(self, cell: Cell) -> int:
         c, r = cell
